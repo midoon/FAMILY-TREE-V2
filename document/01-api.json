@@ -1,0 +1,2426 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Kasdho Family Admin API",
+    "version": "1.0.0",
+    "description": "API admin lokal. Tanpa login: server hanya bind ke 127.0.0.1, memeriksa header Host dan Origin, serta membatasi CORS ke http://localhost:5173.\n\nPerubahan relasi dan kode: kirim dryRun=true untuk melihat preview dan previewToken, lalu kirim ulang tanpa dryRun dengan previewToken. Jika perubahan memengaruhi role, kode, atau generation dan token tidak ada atau sudah usang, server menjawab 409 (PREVIEW_REQUIRED) beserta preview."
+  },
+  "servers": [
+    {
+      "url": "http://localhost:8080"
+    }
+  ],
+  "tags": [
+    {
+      "name": "System"
+    },
+    {
+      "name": "Dashboard"
+    },
+    {
+      "name": "Tree"
+    },
+    {
+      "name": "Persons"
+    },
+    {
+      "name": "Parentage"
+    },
+    {
+      "name": "Adoptions"
+    },
+    {
+      "name": "Marriages"
+    },
+    {
+      "name": "Family Code"
+    },
+    {
+      "name": "CSV"
+    }
+  ],
+  "paths": {
+    "/api/health": {
+      "get": {
+        "tags": ["System"],
+        "summary": "Cek server dan koneksi database",
+        "operationId": "getHealth",
+        "responses": {
+          "200": {
+            "description": "Berhasil",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          }
+        }
+      }
+    },
+    "/api/dashboard": {
+      "get": {
+        "tags": ["Dashboard"],
+        "summary": "Ringkasan data",
+        "operationId": "getDashboard",
+        "responses": {
+          "200": {
+            "description": "Berhasil",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Dashboard"
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          }
+        }
+      }
+    },
+    "/api/tree": {
+      "get": {
+        "tags": ["Tree"],
+        "summary": "Seluruh data untuk preview pohon",
+        "operationId": "getTree",
+        "responses": {
+          "200": {
+            "description": "Berhasil",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Tree"
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          }
+        }
+      }
+    },
+    "/api/persons": {
+      "get": {
+        "tags": ["Persons"],
+        "summary": "Daftar dan pencarian anggota",
+        "operationId": "getPersons",
+        "responses": {
+          "200": {
+            "description": "Berhasil",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Person"
+                      }
+                    },
+                    "total": {
+                      "type": "integer"
+                    },
+                    "page": {
+                      "type": "integer"
+                    },
+                    "limit": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          }
+        },
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Nama atau Family Code"
+          },
+          {
+            "name": "role",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": ["A", "M", "none"]
+            }
+          },
+          {
+            "name": "isDeceased",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200,
+              "default": 50
+            }
+          }
+        ]
+      },
+      "post": {
+        "tags": ["Persons"],
+        "summary": "Tambah anggota (role dan kode dihitung sistem)",
+        "operationId": "postPersons",
+        "responses": {
+          "201": {
+            "description": "Dibuat",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Person"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PersonCreate"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/persons/{personId}": {
+      "get": {
+        "tags": ["Persons"],
+        "summary": "Detail anggota beserta relasi",
+        "operationId": "getPersonsPersonid",
+        "responses": {
+          "200": {
+            "description": "Berhasil",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PersonDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          }
+        },
+        "parameters": [
+          {
+            "name": "personId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ]
+      },
+      "patch": {
+        "tags": ["Persons"],
+        "summary": "Ubah identitas anggota",
+        "operationId": "patchPersonsPersonid",
+        "responses": {
+          "200": {
+            "description": "Berhasil",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Person"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          }
+        },
+        "parameters": [
+          {
+            "name": "personId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PersonUpdate"
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": ["Persons"],
+        "summary": "Hapus anggota tanpa relasi",
+        "operationId": "deletePersonsPersonid",
+        "responses": {
+          "204": {
+            "description": "Terhapus"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          }
+        },
+        "parameters": [
+          {
+            "name": "personId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ]
+      }
+    },
+    "/api/persons/{personId}/family-code": {
+      "put": {
+        "tags": ["Family Code"],
+        "summary": "Ubah mode atau kode manual",
+        "operationId": "putPersonsPersonidFamilyCode",
+        "responses": {
+          "200": {
+            "description": "Preview atau hasil perubahan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MutationResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          }
+        },
+        "parameters": [
+          {
+            "name": "personId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/DryRun"
+          },
+          {
+            "$ref": "#/components/parameters/PreviewToken"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "type": "object",
+            "properties": {
+              "codeMode": {
+                "type": "string",
+                "enum": ["auto", "manual"]
+              },
+              "familyCode": {
+                "type": "string",
+                "maxLength": 100,
+                "pattern": "^([0-9]{2,}(-[0-9]{2,})*(-M[0-9]+)?|M[0-9]+)$",
+                "description": "Wajib jika manual"
+              }
+            },
+            "required": ["codeMode"]
+          }
+        }
+      }
+    },
+    "/api/persons/{personId}/code-history": {
+      "get": {
+        "tags": ["Family Code"],
+        "summary": "Riwayat kode",
+        "operationId": "getPersonsPersonidCodeHistory",
+        "responses": {
+          "200": {
+            "description": "Berhasil",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CodeHistory"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          }
+        },
+        "parameters": [
+          {
+            "name": "personId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ]
+      }
+    },
+    "/api/persons/{personId}/child-order": {
+      "put": {
+        "tags": ["Family Code"],
+        "summary": "Atur ulang urutan anak seorang lineage parent sekaligus",
+        "operationId": "putPersonsPersonidChildOrder",
+        "responses": {
+          "200": {
+            "description": "Preview atau hasil perubahan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MutationResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          }
+        },
+        "parameters": [
+          {
+            "name": "personId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/DryRun"
+          },
+          {
+            "$ref": "#/components/parameters/PreviewToken"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "type": "object",
+            "properties": {
+              "children": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "childId": {
+                      "type": "integer",
+                      "format": "int64"
+                    },
+                    "childOrder": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 32767,
+                      "nullable": true
+                    }
+                  },
+                  "required": ["childId", "childOrder"]
+                }
+              }
+            },
+            "required": ["children"]
+          }
+        }
+      }
+    },
+    "/api/persons/{personId}/code-anchor": {
+      "put": {
+        "tags": ["Marriages"],
+        "summary": "Pilih pernikahan acuan kode menantu",
+        "operationId": "putPersonsPersonidCodeAnchor",
+        "responses": {
+          "200": {
+            "description": "Preview atau hasil perubahan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MutationResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          }
+        },
+        "parameters": [
+          {
+            "name": "personId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/DryRun"
+          },
+          {
+            "$ref": "#/components/parameters/PreviewToken"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "type": "object",
+            "properties": {
+              "marriageId": {
+                "type": "integer",
+                "format": "int64"
+              }
+            },
+            "required": ["marriageId"]
+          }
+        }
+      }
+    },
+    "/api/parentage-groups": {
+      "get": {
+        "tags": ["Parentage"],
+        "summary": "Daftar kelompok orang tua",
+        "operationId": "getParentageGroups",
+        "responses": {
+          "200": {
+            "description": "Berhasil",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ParentageGroup"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          }
+        },
+        "parameters": [
+          {
+            "name": "personId",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ]
+      },
+      "post": {
+        "tags": ["Parentage"],
+        "summary": "Tambah kelompok orang tua",
+        "operationId": "postParentageGroups",
+        "responses": {
+          "200": {
+            "description": "Preview atau hasil perubahan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MutationResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          }
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/DryRun"
+          },
+          {
+            "$ref": "#/components/parameters/PreviewToken"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ParentageGroupCreate"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/parentage-groups/{groupId}": {
+      "get": {
+        "tags": ["Parentage"],
+        "summary": "Detail kelompok orang tua",
+        "operationId": "getParentageGroupsGroupid",
+        "responses": {
+          "200": {
+            "description": "Berhasil",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ParentageGroup"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          }
+        },
+        "parameters": [
+          {
+            "name": "groupId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ]
+      },
+      "patch": {
+        "tags": ["Parentage"],
+        "summary": "Ubah kelompok orang tua",
+        "operationId": "patchParentageGroupsGroupid",
+        "responses": {
+          "200": {
+            "description": "Preview atau hasil perubahan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MutationResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          }
+        },
+        "parameters": [
+          {
+            "name": "groupId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/DryRun"
+          },
+          {
+            "$ref": "#/components/parameters/PreviewToken"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ParentageGroupUpdate"
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": ["Parentage"],
+        "summary": "Hapus kelompok orang tua (koreksi salah input)",
+        "operationId": "deleteParentageGroupsGroupid",
+        "responses": {
+          "200": {
+            "description": "Preview atau hasil perubahan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MutationResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          }
+        },
+        "parameters": [
+          {
+            "name": "groupId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/DryRun"
+          },
+          {
+            "$ref": "#/components/parameters/PreviewToken"
+          }
+        ]
+      }
+    },
+    "/api/adoptions": {
+      "get": {
+        "tags": ["Adoptions"],
+        "summary": "Daftar adopsi",
+        "operationId": "getAdoptions",
+        "responses": {
+          "200": {
+            "description": "Berhasil",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Adoption"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          }
+        },
+        "parameters": [
+          {
+            "name": "personId",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ]
+      },
+      "post": {
+        "tags": ["Adoptions"],
+        "summary": "Tambah adopsi",
+        "operationId": "postAdoptions",
+        "responses": {
+          "200": {
+            "description": "Preview atau hasil perubahan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MutationResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          }
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/DryRun"
+          },
+          {
+            "$ref": "#/components/parameters/PreviewToken"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdoptionCreate"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/adoptions/{adoptionId}": {
+      "get": {
+        "tags": ["Adoptions"],
+        "summary": "Detail adopsi",
+        "operationId": "getAdoptionsAdoptionid",
+        "responses": {
+          "200": {
+            "description": "Berhasil",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Adoption"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          }
+        },
+        "parameters": [
+          {
+            "name": "adoptionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ]
+      },
+      "patch": {
+        "tags": ["Adoptions"],
+        "summary": "Ubah adopsi",
+        "operationId": "patchAdoptionsAdoptionid",
+        "responses": {
+          "200": {
+            "description": "Preview atau hasil perubahan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MutationResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          }
+        },
+        "parameters": [
+          {
+            "name": "adoptionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/DryRun"
+          },
+          {
+            "$ref": "#/components/parameters/PreviewToken"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdoptionUpdate"
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": ["Adoptions"],
+        "summary": "Hapus adopsi (koreksi salah input)",
+        "operationId": "deleteAdoptionsAdoptionid",
+        "responses": {
+          "200": {
+            "description": "Preview atau hasil perubahan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MutationResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          }
+        },
+        "parameters": [
+          {
+            "name": "adoptionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/DryRun"
+          },
+          {
+            "$ref": "#/components/parameters/PreviewToken"
+          }
+        ]
+      }
+    },
+    "/api/marriages": {
+      "get": {
+        "tags": ["Marriages"],
+        "summary": "Daftar pernikahan",
+        "operationId": "getMarriages",
+        "responses": {
+          "200": {
+            "description": "Berhasil",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Marriage"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          }
+        },
+        "parameters": [
+          {
+            "name": "personId",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ]
+      },
+      "post": {
+        "tags": ["Marriages"],
+        "summary": "Tambah pernikahan",
+        "operationId": "postMarriages",
+        "responses": {
+          "200": {
+            "description": "Preview atau hasil perubahan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MutationResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          }
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/DryRun"
+          },
+          {
+            "$ref": "#/components/parameters/PreviewToken"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MarriageCreate"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/marriages/{marriageId}": {
+      "get": {
+        "tags": ["Marriages"],
+        "summary": "Detail pernikahan",
+        "operationId": "getMarriagesMarriageid",
+        "responses": {
+          "200": {
+            "description": "Berhasil",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Marriage"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          }
+        },
+        "parameters": [
+          {
+            "name": "marriageId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ]
+      },
+      "patch": {
+        "tags": ["Marriages"],
+        "summary": "Ubah pernikahan",
+        "operationId": "patchMarriagesMarriageid",
+        "responses": {
+          "200": {
+            "description": "Preview atau hasil perubahan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MutationResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          }
+        },
+        "parameters": [
+          {
+            "name": "marriageId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/DryRun"
+          },
+          {
+            "$ref": "#/components/parameters/PreviewToken"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MarriageUpdate"
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": ["Marriages"],
+        "summary": "Hapus pernikahan (koreksi salah input)",
+        "operationId": "deleteMarriagesMarriageid",
+        "responses": {
+          "200": {
+            "description": "Preview atau hasil perubahan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MutationResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          }
+        },
+        "parameters": [
+          {
+            "name": "marriageId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/DryRun"
+          },
+          {
+            "$ref": "#/components/parameters/PreviewToken"
+          }
+        ]
+      }
+    },
+    "/api/parentage-groups/{groupId}/children": {
+      "post": {
+        "tags": ["Parentage"],
+        "summary": "Tambah anak biologis",
+        "operationId": "postParentageGroupsGroupidChildren",
+        "responses": {
+          "200": {
+            "description": "Preview atau hasil perubahan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MutationResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          }
+        },
+        "parameters": [
+          {
+            "name": "groupId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/DryRun"
+          },
+          {
+            "$ref": "#/components/parameters/PreviewToken"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChildCreate"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/parentage-groups/{groupId}/children/{childId}": {
+      "patch": {
+        "tags": ["Parentage"],
+        "summary": "Ubah atau pindahkan anak",
+        "operationId": "patchParentageGroupsGroupidChildrenChildid",
+        "responses": {
+          "200": {
+            "description": "Preview atau hasil perubahan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MutationResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          }
+        },
+        "parameters": [
+          {
+            "name": "groupId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "childId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/DryRun"
+          },
+          {
+            "$ref": "#/components/parameters/PreviewToken"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChildUpdate"
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": ["Parentage"],
+        "summary": "Lepas anak dari kelompok",
+        "operationId": "deleteParentageGroupsGroupidChildrenChildid",
+        "responses": {
+          "200": {
+            "description": "Preview atau hasil perubahan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MutationResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          }
+        },
+        "parameters": [
+          {
+            "name": "groupId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "childId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/DryRun"
+          },
+          {
+            "$ref": "#/components/parameters/PreviewToken"
+          }
+        ]
+      }
+    },
+    "/api/import/preview": {
+      "post": {
+        "tags": ["CSV"],
+        "summary": "Unggah dan validasi CSV tanpa menyimpan",
+        "operationId": "postImportPreview",
+        "responses": {
+          "200": {
+            "description": "Berhasil",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportPreview"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "mode": {
+                    "type": "string",
+                    "enum": ["single", "multiple"]
+                  },
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
+                  },
+                  "persons": {
+                    "type": "string",
+                    "format": "binary"
+                  },
+                  "parentChild": {
+                    "type": "string",
+                    "format": "binary"
+                  },
+                  "marriages": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                },
+                "required": ["mode"]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/import/{importToken}/commit": {
+      "post": {
+        "tags": ["CSV"],
+        "summary": "Simpan hasil preview dalam satu transaksi",
+        "operationId": "postImportImporttokenCommit",
+        "responses": {
+          "200": {
+            "description": "Preview atau hasil perubahan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MutationResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          }
+        },
+        "parameters": [
+          {
+            "name": "importToken",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "importId dari preview"
+          }
+        ]
+      }
+    },
+    "/api/export": {
+      "get": {
+        "tags": ["CSV"],
+        "summary": "Export data lengkap",
+        "operationId": "getExport",
+        "responses": {
+          "200": {
+            "description": "CSV (single) atau ZIP berisi tiga CSV (multiple)",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "application/zip": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          }
+        },
+        "parameters": [
+          {
+            "name": "mode",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": ["single", "multiple"]
+            }
+          }
+        ]
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "PersonCreate": {
+        "type": "object",
+        "properties": {
+          "fullName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 150
+          },
+          "city": {
+            "type": "string",
+            "maxLength": 150,
+            "nullable": true
+          },
+          "isDeceased": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["fullName"]
+      },
+      "PersonUpdate": {
+        "type": "object",
+        "properties": {
+          "fullName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 150
+          },
+          "city": {
+            "type": "string",
+            "maxLength": 150,
+            "nullable": true
+          },
+          "isDeceased": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false,
+        "minProperties": 1
+      },
+      "Person": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "publicId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "fullName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 150
+          },
+          "city": {
+            "type": "string",
+            "maxLength": 150,
+            "nullable": true
+          },
+          "isDeceased": {
+            "type": "boolean"
+          },
+          "familyRole": {
+            "type": "string",
+            "enum": ["A", "M", null],
+            "nullable": true
+          },
+          "familyCode": {
+            "type": "string",
+            "nullable": true
+          },
+          "codeMode": {
+            "type": "string",
+            "enum": ["auto", "manual"]
+          },
+          "generation": {
+            "type": "integer",
+            "nullable": true
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "Child": {
+        "type": "object",
+        "properties": {
+          "childId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "childOrder": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 32767,
+            "nullable": true
+          },
+          "verificationStatus": {
+            "type": "string",
+            "enum": ["verified", "unverified", "needs_review"]
+          }
+        }
+      },
+      "ChildCreate": {
+        "type": "object",
+        "properties": {
+          "childId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "childOrder": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 32767,
+            "nullable": true
+          },
+          "verificationStatus": {
+            "type": "string",
+            "enum": ["verified", "unverified", "needs_review"]
+          }
+        },
+        "required": ["childId"]
+      },
+      "ChildUpdate": {
+        "type": "object",
+        "properties": {
+          "parentageGroupId": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Isi untuk memindahkan anak ke kelompok lain"
+          },
+          "childOrder": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 32767,
+            "nullable": true
+          },
+          "verificationStatus": {
+            "type": "string",
+            "enum": ["verified", "unverified", "needs_review"]
+          }
+        },
+        "minProperties": 1
+      },
+      "ParentageGroupCreate": {
+        "type": "object",
+        "properties": {
+          "parent1Id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "parent2Id": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true
+          },
+          "lineageParentId": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true
+          }
+        },
+        "required": ["parent1Id"]
+      },
+      "ParentageGroupUpdate": {
+        "type": "object",
+        "properties": {
+          "parent1Id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "parent2Id": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true
+          },
+          "lineageParentId": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true
+          }
+        },
+        "minProperties": 1
+      },
+      "ParentageGroup": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "parent1Id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "parent2Id": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true
+          },
+          "lineageParentId": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true
+          },
+          "children": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Child"
+            }
+          }
+        }
+      },
+      "AdoptionCreate": {
+        "type": "object",
+        "properties": {
+          "parentId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "childId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "status": {
+            "type": "string",
+            "enum": ["active", "ended"]
+          },
+          "isDisplayParent": {
+            "type": "boolean"
+          },
+          "displayOrder": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 32767,
+            "nullable": true
+          },
+          "verificationStatus": {
+            "type": "string",
+            "enum": ["verified", "unverified", "needs_review"]
+          }
+        },
+        "required": ["parentId", "childId"]
+      },
+      "AdoptionUpdate": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": ["active", "ended"]
+          },
+          "isDisplayParent": {
+            "type": "boolean"
+          },
+          "displayOrder": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 32767,
+            "nullable": true
+          },
+          "verificationStatus": {
+            "type": "string",
+            "enum": ["verified", "unverified", "needs_review"]
+          }
+        },
+        "minProperties": 1
+      },
+      "Adoption": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "parentId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "childId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "status": {
+            "type": "string",
+            "enum": ["active", "ended"]
+          },
+          "isDisplayParent": {
+            "type": "boolean"
+          },
+          "displayOrder": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 32767,
+            "nullable": true
+          },
+          "verificationStatus": {
+            "type": "string",
+            "enum": ["verified", "unverified", "needs_review"]
+          }
+        }
+      },
+      "MarriageCreate": {
+        "type": "object",
+        "properties": {
+          "person1Id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "person2Id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "person1Order": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 32767
+          },
+          "person2Order": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 32767
+          },
+          "marriageDate": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "divorceDate": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "status": {
+            "type": "string",
+            "enum": ["married", "divorced", "widowed"]
+          }
+        },
+        "required": ["person1Id", "person2Id", "person1Order", "person2Order"]
+      },
+      "MarriageUpdate": {
+        "type": "object",
+        "properties": {
+          "person1Order": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 32767
+          },
+          "person2Order": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 32767
+          },
+          "marriageDate": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "divorceDate": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "status": {
+            "type": "string",
+            "enum": ["married", "divorced", "widowed"]
+          }
+        },
+        "minProperties": 1
+      },
+      "Marriage": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "person1Id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "person2Id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "person1Order": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 32767
+          },
+          "person2Order": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 32767
+          },
+          "marriageDate": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "divorceDate": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "status": {
+            "type": "string",
+            "enum": ["married", "divorced", "widowed"]
+          },
+          "codeAnchorPersonId": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true
+          }
+        }
+      },
+      "PersonDetail": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Person"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "parentage": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/ParentageGroup"
+                  }
+                ],
+                "nullable": true
+              },
+              "childGroups": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/ParentageGroup"
+                }
+              },
+              "adoptions": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/Adoption"
+                }
+              },
+              "marriages": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/Marriage"
+                }
+              }
+            }
+          }
+        ]
+      },
+      "Change": {
+        "type": "object",
+        "properties": {
+          "personId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "fullName": {
+            "type": "string"
+          },
+          "oldRole": {
+            "type": "string",
+            "nullable": true
+          },
+          "newRole": {
+            "type": "string",
+            "nullable": true
+          },
+          "oldCode": {
+            "type": "string",
+            "nullable": true
+          },
+          "newCode": {
+            "type": "string",
+            "nullable": true
+          },
+          "oldGeneration": {
+            "type": "integer",
+            "nullable": true
+          },
+          "newGeneration": {
+            "type": "integer",
+            "nullable": true
+          }
+        }
+      },
+      "MutationResult": {
+        "type": "object",
+        "properties": {
+          "applied": {
+            "type": "boolean",
+            "description": "false jika dryRun"
+          },
+          "previewToken": {
+            "type": "string",
+            "nullable": true
+          },
+          "data": {
+            "type": "object",
+            "nullable": true
+          },
+          "changes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Change"
+            }
+          }
+        },
+        "required": ["applied", "changes"]
+      },
+      "Error": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "CODE_CONFLICT"
+          },
+          "message": {
+            "type": "string"
+          },
+          "details": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "field": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "personId": {
+                  "type": "integer",
+                  "format": "int64",
+                  "nullable": true
+                },
+                "message": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "preview": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MutationResult"
+              }
+            ],
+            "nullable": true
+          }
+        },
+        "required": ["code", "message"]
+      },
+      "Dashboard": {
+        "type": "object",
+        "properties": {
+          "totalPersons": {
+            "type": "integer"
+          },
+          "bloodline": {
+            "type": "integer"
+          },
+          "inLaws": {
+            "type": "integer"
+          },
+          "noRole": {
+            "type": "integer"
+          },
+          "deceased": {
+            "type": "integer"
+          },
+          "unverified": {
+            "type": "integer"
+          },
+          "bloodlineWithoutCode": {
+            "type": "integer"
+          }
+        }
+      },
+      "Tree": {
+        "type": "object",
+        "properties": {
+          "rootPersonId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "persons": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Person"
+            }
+          },
+          "parentageGroups": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ParentageGroup"
+            }
+          },
+          "adoptions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Adoption"
+            }
+          },
+          "marriages": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Marriage"
+            }
+          }
+        }
+      },
+      "CodeHistory": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "personId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "oldCode": {
+            "type": "string",
+            "nullable": true
+          },
+          "newCode": {
+            "type": "string",
+            "nullable": true
+          },
+          "changedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ImportPreview": {
+        "type": "object",
+        "properties": {
+          "importId": {
+            "type": "string"
+          },
+          "summary": {
+            "type": "object",
+            "properties": {
+              "persons": {
+                "type": "integer"
+              },
+              "parentChild": {
+                "type": "integer"
+              },
+              "marriages": {
+                "type": "integer"
+              }
+            }
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "file": {
+                  "type": "string"
+                },
+                "row": {
+                  "type": "integer"
+                },
+                "message": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "file": {
+                  "type": "string"
+                },
+                "row": {
+                  "type": "integer"
+                },
+                "message": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "changes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Change"
+            }
+          },
+          "canCommit": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "parameters": {
+      "DryRun": {
+        "name": "dryRun",
+        "in": "query",
+        "schema": {
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "PreviewToken": {
+        "name": "previewToken",
+        "in": "query",
+        "schema": {
+          "type": "string"
+        }
+      }
+    },
+    "responses": {
+      "BadRequest": {
+        "description": "Request tidak bisa dibaca",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "NotFound": {
+        "description": "Data tidak ditemukan",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Conflict": {
+        "description": "Konflik data atau perlu preview",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Invalid": {
+        "description": "Melanggar aturan bisnis",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Internal": {
+        "description": "Kesalahan server",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      }
+    }
+  }
+}
