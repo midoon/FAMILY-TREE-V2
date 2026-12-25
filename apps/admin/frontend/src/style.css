@@ -1,0 +1,8 @@
+@import "tailwindcss";
+@theme { --color-side:#0f1722; --color-accent:#3f6b57; --color-ink:#16181d; --color-line:#e8e9ec; }
+body { @apply text-ink text-sm antialiased; }
+.btn { @apply rounded-md border border-line px-3 py-1.5 font-medium cursor-pointer bg-white; }
+.btn-dark { @apply bg-ink text-white border-ink; }
+.field { @apply rounded-md border border-line px-3 py-1.5 bg-white; }
+th { @apply text-left font-normal text-gray-400 p-3 border-b border-line; }
+td { @apply p-3 border-b border-line; }

@@ -1,0 +1,3 @@
+change compose file
+create migration files
+generate public code with responsive UI

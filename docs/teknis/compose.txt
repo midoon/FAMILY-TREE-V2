@@ -1,0 +1,30 @@
+####### DROP COMPOSE
+
+podman compose -f compose.infra.yaml down \
+  --volumes \
+  --remove-orphans
+
+
+
+
+
+=====================================================================
+
+
+Password	            Kegunaan
+---------------------------------------------------------------
+mipapgadmin             Master Password pgAdmin (saat baru pertama buka pgadmin)
+admin	                Password login web pgAdmin
+apppassword	            Password user PostgreSQL appuser
+
+
+
+Setelah itu, kita lanjutkan dengan mendaftarkan PostgreSQL Server menggunakan konfigurasi berikut:
+- Name: MIPA Finance PostgreSQL
+- Host: postgres
+- Port: 5432
+- Maintenance Database: postgres
+- Username: appuser
+- Password: apppassword
+
+NOTE: saat diproduction harap diganti kredential ini
