@@ -1,31 +1,31 @@
 services:
   postgres:
     image: docker.io/library/postgres:16-alpine
-    container_name: mipa_postgres_db
+    container_name: famtree_postgres_db
     restart: unless-stopped
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-appuser}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-apppassword}
-      POSTGRES_DB: ${POSTGRES_DB:-mipa_db}
+      POSTGRES_DB: ${POSTGRES_DB:-famtree_db}
     ports:
       - "5432:5432"
     volumes:
-      - postgres_data_mipa_finance:/var/lib/postgresql/data
+      - postgres_data_famtree:/var/lib/postgresql/data
     healthcheck:
       test:
         [
           "CMD-SHELL",
-          "pg_isready -U ${POSTGRES_USER:-appuser} -d ${POSTGRES_DB:-mipa_db}",
+          "pg_isready -U ${POSTGRES_USER:-appuser} -d ${POSTGRES_DB:-famtree_db}",
         ]
       interval: 5s
       timeout: 5s
       retries: 5
     networks:
-      - mipa_net
+      - famtree_net
 
   pgadmin:
     image: docker.io/dpage/pgadmin4:latest
-    container_name: mipa_pgadmin_ui
+    container_name: famtree_pgadmin_ui
     restart: unless-stopped
     environment:
       PGADMIN_DEFAULT_EMAIL: ${PGADMIN_EMAIL:-admin@admin.com}
@@ -34,17 +34,17 @@ services:
     ports:
       - "5050:80"
     volumes:
-      - pgadmin_data_mipa_finance:/var/lib/pgadmin
+      - pgadmin_data_famtree:/var/lib/pgadmin
     depends_on:
       postgres:
         condition: service_healthy
     networks:
-      - mipa_net
+      - famtree_net
 
 networks:
-  mipa_net:
+  famtree_net:
     driver: bridge
 
 volumes:
-  postgres_data_mipa_finance:
-  pgadmin_data_mipa_finance:
+  postgres_data_famtree:
+  pgadmin_data_famtree:

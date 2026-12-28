@@ -13,7 +13,7 @@ podman compose -f compose.infra.yaml down \
 
 Password	            Kegunaan
 ---------------------------------------------------------------
-mipapgadmin             Master Password pgAdmin (saat baru pertama buka pgadmin)
+famtreepgadmin             Master Password pgAdmin (saat baru pertama buka pgadmin)
 admin	                Password login web pgAdmin
 apppassword	            Password user PostgreSQL appuser
 
